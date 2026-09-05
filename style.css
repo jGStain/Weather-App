@@ -173,7 +173,8 @@ main {
   color: #ffffff;
 }
 
-.weather {
-  font-size: 3em;
+.forecast-icon {
+  width: 40px;
+  height: 40px;
 }
 
