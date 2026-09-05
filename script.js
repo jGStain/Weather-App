@@ -26,7 +26,15 @@ searchEl.addEventListener("submit", async function(e) {
     // Fetching the data
     const response = await fetch(url);
     const data = await response.json();
-    console.log(data);
+    const lat = data.location.lat;
+    const lon = data.location.lon;
+
+    const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&forecast_days=5&timezone=auto`;
+
+    const forecastResponse = await fetch(forecastUrl);
+    const forecastData = await forecastResponse.json();
+
+    console.log(forecastData.daily);
 
     // Displaying city name
     cityContainerEl.innerHTML = '';
@@ -137,7 +145,31 @@ searchEl.addEventListener("submit", async function(e) {
 
     forecastContainerEl.innerHTML = "";
 
-    const forecastDays = data.forecast.forecastday;
+    const forecastDays = forecastData.daily.time.map((date, index) => {
+        return {
+            date: date,
+            maxTemp: forecastData.daily.temperature_2m_max[index],
+            minTemp: forecastData.daily.temperature_2m_min[index],
+            precipitation: forecastData.daily.precipitation_sum[index],
+            windSpeed: forecastData.daily.wind_speed_10m_max[index],
+            weatherCode: forecastData.daily.weather_code[index]
+        };
+    });
+
+    const getWeatherIcon = code => {
+        if (code === 0) return "113"; // Sunny
+        if ([1, 2].includes(code)) return "116"; // Partly cloudy
+        if (code === 3) return "122"; // Overcast
+        if ([45, 48].includes(code)) return "248"; // Fog
+        if ([51, 53, 55, 56, 57].includes(code)) return "266"; // Drizzle
+        if ([61, 63, 65, 66, 67].includes(code)) return "302"; // Rain
+        if ([71, 73, 75, 77].includes(code)) return "338"; // Snow
+        if ([80, 81, 82].includes(code)) return "308"; // Rain showers
+        if ([85, 86].includes(code)) return "371"; // Snow showers
+        if ([95, 96, 99].includes(code)) return "389"; // Thunderstorm
+
+        return "116";
+    };
 
     const createForecastCard = (forecast, index) => {
         const forecastCard = document.createElement("div");
@@ -145,9 +177,9 @@ searchEl.addEventListener("submit", async function(e) {
         forecastContainerEl.appendChild(forecastCard);
 
         const forecastDate = forecast.date;
-        const forecastIcon = forecast.day.condition.icon;
-        const maxTemp = forecast.day.maxtemp_c;
-        const minTemp = forecast.day.mintemp_c;
+        const weatherCode = forecast.weatherCode;
+        const maxTemp = forecast.maxTemp;
+        const minTemp = forecast.minTemp;
 
         const forecastDateObject = new Date(forecastDate);
 
@@ -166,9 +198,25 @@ searchEl.addEventListener("submit", async function(e) {
         };
         forecastCard.appendChild(forecastDateEl);
 
+        const getWeatherIcon = code => {
+            if (code === 0) return "https://cdn.weatherapi.com/weather/64x64/day/113.png";
+            if ([1, 2].includes(code)) return "https://cdn.weatherapi.com/weather/64x64/day/116.png";
+            if (code === 3) return "https://cdn.weatherapi.com/weather/64x64/day/122.png";
+            if ([45, 48].includes(code)) return "https://cdn.weatherapi.com/weather/64x64/day/248.png";
+            if ([51, 53, 55, 56, 57].includes(code)) return "https://cdn.weatherapi.com/weather/64x64/day/266.png";
+            if ([61, 63, 65, 66, 67].includes(code)) return "https://cdn.weatherapi.com/weather/64x64/day/302.png";
+            if ([71, 73, 75, 77].includes(code)) return "https://cdn.weatherapi.com/weather/64x64/day/338.png";
+            if ([80, 81, 82].includes(code)) return "https://cdn.weatherapi.com/weather/64x64/day/308.png";
+            if ([85, 86].includes(code)) return "https://cdn.weatherapi.com/weather/64x64/day/371.png";
+            if ([95, 96, 99].includes(code)) return "https://cdn.weatherapi.com/weather/64x64/day/389.png";
+
+            return "https://cdn.weatherapi.com/weather/64x64/day/116.png";
+        };
+
         const forecastIconEl = document.createElement("img");
         forecastIconEl.classList.add("forecast-icon");
-        forecastIconEl.src = `https:${forecastIcon}`;
+        const iconCode = getWeatherIcon(weatherCode);
+        forecastIconEl.src = getWeatherIcon(weatherCode);
         forecastCard.appendChild(forecastIconEl);
 
         const forecastTempHighEl = document.createElement("p");
